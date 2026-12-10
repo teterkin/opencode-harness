@@ -5,6 +5,28 @@
 
 ## [Unreleased]
 
+## [2.9.0] — 2026-12-10
+
+### Added
+
+- `docs/prd/2.9.md`.
+
+### Changed
+
+- Харнесс проверен на opencode 2.5.1: `opencode.version` обновлён
+  (`tested=2.5.1`), README — «Проверено на» и матрица версий.
+
+### Fixed
+
+- `tests/doctor.bats.sh` изолирован от установленного рядом opencode:
+  `doctor.sh` умеет не проверять встроенные пути при
+  `OPENCODE_DOCTOR_NO_DEFAULT=1`, поэтому на машине с более новой версией
+  тест «версия совпадает с пином» больше не видит ложный дрейф.
+- `tests/install.bats.sh` собирает `PATH` без opencode через временный каталог
+  с python3, а не через каталог текущего python3: на машине с Homebrew
+  opencode лежал рядом с python3, и проверка «нет opencode» падала не по той
+  причине.
+
 ## [2.8.0] — 2026-11-23
 
 ### Added

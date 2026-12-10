@@ -348,8 +348,9 @@ echo
 echo "== нет opencode =="
 T5="$(mktemp -d /tmp/harness-test5-XXXX)"
 trap 'rm -rf "$FAKE_CONFIG" "$T2" "$T3" "$T5"' EXIT
-mkdir -p "$T5"
-NARROW_PATH="$(dirname "$(command -v python3)"):/usr/bin:/bin"
+mkdir -p "$T5/path"
+ln -s "$(command -v python3)" "$T5/path/python3"
+NARROW_PATH="$T5/path:/usr/bin:/bin"
 
 ERR="$(env PATH="$NARROW_PATH" OPENCODE_CONFIG_DIR="$T5" "$REPO_DIR/install.sh" 2>&1)" && RC=0 || RC=$?
 check_eq "нет opencode валит установку" "1" "$RC"

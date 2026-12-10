@@ -86,14 +86,17 @@ DEFAULT_EXTRA=(
     /opt/homebrew/Cellar/opencode*/*/bin/opencode
     /usr/local/bin/opencode
 )
-EXTRA=("${DEFAULT_EXTRA[@]}")
+EXTRA=()
+if [[ "${OPENCODE_DOCTOR_NO_DEFAULT:-0}" != "1" ]]; then
+    EXTRA=("${DEFAULT_EXTRA[@]}")
+fi
 if [[ -n "${OPENCODE_DOCTOR_EXTRA:-}" ]]; then
     for extra in $OPENCODE_DOCTOR_EXTRA; do
         EXTRA+=("$extra")
     done
 fi
 
-for candidate in "${EXTRA[@]}"; do
+for candidate in ${EXTRA[@]+"${EXTRA[@]}"}; do
     [[ -x "$candidate" ]] || continue
     [[ "$candidate" -ef "$BIN" ]] && continue
     candidate_version="$(version_of "$candidate")"

@@ -43,6 +43,7 @@ fake_opencode() {
 run_doctor() {
     local path_dir="$1" extra="${2:-}"
     env PATH="$path_dir:/usr/bin:/bin" \
+        OPENCODE_DOCTOR_NO_DEFAULT=1 \
         OPENCODE_DOCTOR_EXTRA="$extra" \
         "$REPO_DIR/tests/doctor.sh" --no-tests 2>&1
 }
@@ -95,6 +96,7 @@ mkdir -p "$TMP/nopy"
 printf '#!/bin/sh\nexit 1\n' > "$TMP/nopy/python3"
 chmod +x "$TMP/nopy/python3"
 OUT="$(env PATH="$TMP/nopy:$BIN_E:/usr/bin:/bin" \
+    OPENCODE_DOCTOR_NO_DEFAULT=1 \
     "$REPO_DIR/tests/doctor.sh" --no-tests 2>&1)" && RC=0 || RC=$?
 check_eq "код 3 (не смог сравнить)" "3" "$RC"
 check "причина названа" "python3" "$OUT"
