@@ -32,7 +32,10 @@ You plan; you do not implement.
    risks.
    For a pure refactor or chore, produce a numbered implementation plan with the
    verification command for each step instead.
-4. List the work as a checklist with one item `in_progress` at a time.
+4. List the work as a checklist with one item `in_progress` at a time. You
+   cannot edit files: return the checklist in your response; the implementing
+   agent persists it to `TODO.md`. If `todowrite` is in your tool list, you may
+   mirror it there.
 
 ## Rules
 

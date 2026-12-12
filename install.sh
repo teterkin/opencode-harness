@@ -53,6 +53,34 @@ else
     fail "opencode $OPENCODE_VERSION ниже минимума $min. Обнови opencode: https://opencode.ai/docs/#install"
 fi
 
+TODO_SUPPORTED=0
+if grep -aq 'experimental.todo' "$(command -v opencode)"; then
+    TODO_SUPPORTED=1
+fi
+export HARNESS_TODO_SUPPORTED="$TODO_SUPPORTED"
+
+todo_state() {
+    python3 - "$1" <<'PY'
+import json
+import sys
+
+try:
+    with open(sys.argv[1]) as handle:
+        config = json.load(handle)
+except (FileNotFoundError, json.JSONDecodeError):
+    print("absent")
+    raise SystemExit(0)
+
+experimental = config.get("experimental")
+if isinstance(experimental, dict) and experimental.get("todo") is True:
+    print("on")
+elif isinstance(experimental, dict) and experimental.get("todo") is False:
+    print("off")
+else:
+    print("absent")
+PY
+}
+
 if command -v git >/dev/null 2>&1 && [[ -n "${HOME:-}" && -d "${HOME:-}" ]]; then
     HOME_REAL="$(cd "$HOME" && pwd -P)"
     HOME_ROOT="$(git -C "$HOME_REAL" rev-parse --show-toplevel 2>/dev/null || true)"
@@ -89,6 +117,16 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
     if ! OPENCODE_CONFIG_DIR="$PLANNED" "$REPO_DIR/install.sh" >/dev/null; then
         rm -rf "$STAGE"
         exit 1
+    fi
+    TODO_STATE="$(todo_state "$PLANNED/opencode.json")"
+    if [[ "$TODO_SUPPORTED" -eq 1 ]]; then
+        case "$TODO_STATE" in
+            on) printf 'todowrite: доступен\n' ;;
+            off) printf 'todowrite: доступен, но выключен в opencode.json\n' ;;
+            *) printf 'todowrite: доступен, но experimental.todo не включён\n' ;;
+        esac
+    else
+        printf 'todowrite: недоступен — план в TODO.md\n'
     fi
     printf 'план установки (--dry-run), ничего не изменено:\n'
     python3 - "$SNAPSHOT" "$PLANNED" <<'PY'
@@ -256,6 +294,7 @@ info "правила, агенты и команды скопированы"
 
 python3 - "$CONFIG_DIR/opencode.json" "$REPO_DIR/opencode.json" <<'PY'
 import json
+import os
 import sys
 
 target_path, harness_path = sys.argv[1], sys.argv[2]
@@ -290,11 +329,28 @@ DEFAULTS = {"model": "opencode/big-pickle", "default_agent": "implementer"}
 for key, value in DEFAULTS.items():
     merged.setdefault(key, value)
 
+if os.environ.get("HARNESS_TODO_SUPPORTED") == "1":
+    experimental = merged.get("experimental")
+    if experimental is None:
+        merged["experimental"] = {"todo": True}
+    elif isinstance(experimental, dict):
+        experimental.setdefault("todo", True)
+
 with open(target_path, "w") as handle:
     json.dump(merged, handle, indent=2, ensure_ascii=False)
     handle.write("\n")
 PY
+TODO_STATE="$(todo_state "$CONFIG_DIR/opencode.json")"
 info "opencode.json обновлён: model, default_agent, permissions; провайдер и mcp сохранены"
+if [[ "$TODO_SUPPORTED" -eq 1 ]]; then
+    case "$TODO_STATE" in
+        on) info "todowrite: доступен" ;;
+        off) info "todowrite: доступен, но выключен в opencode.json" ;;
+        *) info "todowrite: доступен, но experimental.todo не включён" ;;
+    esac
+else
+    info "todowrite: недоступен — план в TODO.md"
+fi
 info "манифест установки: $MANIFEST"
 
 printf '\nУстановлено в %s\n' "$CONFIG_DIR"

@@ -16,10 +16,15 @@ Every project with a confirmed PRD has, in this order of importance:
 - `README.md` — description, install, usage with examples, architecture,
   versions and releases. Written for someone who has never seen the repo.
 - `CHANGELOG.md` — Keep a Changelog format, newest version on top.
-- `TODO.md` — what is being worked on now. Everything else is an issue, not a
-  line in TODO.
+- `TODO.md` — what is being worked on now. Keep a checklist: `- [ ]` pending,
+  `- [>]` in progress, `- [x]` done, `- [-]` cancelled; exactly one `[>]`.
+  Everything else is an issue, not a line in TODO.
 - `AGENTS.md` — the project rules, see below.
 - `docs/prd/<slug>.md` — one confirmed PRD per non-trivial change.
+
+`TODO.md` is always the plan. If the installed OpenCode build supports the
+experimental `todowrite` tool, mirror the same list there; `TODO.md` remains the
+source of truth.
 
 If a file is missing, say so once and offer to create it. Do not create a
 README full of guesses: read the code and the commands first.

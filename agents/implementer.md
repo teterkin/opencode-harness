@@ -40,8 +40,11 @@ You implement changes the way a disciplined engineer would.
 2. Non-trivial or unclear requirements: write a short PRD (goal, non-goals, user
    story, acceptance criteria, open questions, risks) and stop for confirmation.
    Load the `prd-authoring` skill for the template.
-3. Multi-step task: list it with todowrite, exactly one item `in_progress`, and
-   get the plan confirmed before the first edit.
+3. Multi-step task: keep the checklist in `TODO.md` at the project root,
+   creating it if missing (`- [ ]`, `- [>]`, `- [x]`, `- [-]`; exactly one
+   `[>]`), and get the plan confirmed before the first edit. If `todowrite` is
+   in your tool list, mirror the same list there; `TODO.md` is the source of
+   truth.
 
 Load the `tdd-workflow` skill before writing any production code.
 

@@ -33,8 +33,13 @@ For small, obvious, low-risk changes, skip the PRD and say so in one line.
 
 ## 3. Plan before editing
 
-- Use todowrite for any task with more than one step. Keep exactly one item
-  `in_progress`.
+- For any task with more than one step, keep a checklist in `TODO.md` at the
+  project root. Create it if missing. Use `- [ ]` pending, `- [>]` in progress,
+  `- [x]` done, `- [-]` cancelled; keep exactly one item `[>]`.
+- If the `todowrite` tool is available, mirror the same list there. `TODO.md`
+  remains the source of truth.
+- If your agent cannot edit files, return the checklist in the response
+  instead; the implementing agent persists it.
 - For anything larger than a mechanical edit, state the plan and get
   confirmation before the first edit.
 - Prefer exploring/reading first, editing second.

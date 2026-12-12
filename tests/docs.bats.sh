@@ -120,6 +120,11 @@ else
 fi
 
 contains "README: /reload вместо перезапуска" "/reload" "README.md"
+contains "README: раздел TODO.md" "### План: TODO.md и todowrite" "README.md"
+contains "README: experimental.todo" "experimental.todo" "README.md"
+contains "implementer: TODO.md" 'keep the checklist in `TODO.md`' "agents/implementer.md"
+contains "plan: чеклист в ответе" "return the checklist in your response" "agents/plan.md"
+contains "project-kit: формат TODO" "- [>]" "skills/project-kit/SKILL.md"
 
 if grep -q 'запусти заново' "$REPO_DIR/README.md"; then
     printf '  FAIL README: остался совет перезапустить opencode\n'
@@ -140,6 +145,8 @@ fi
 echo
 echo "== AGENTS.md: каркас проекта =="
 contains "AGENTS.md: команды проверок" "typecheck" "AGENTS.md"
+contains "AGENTS.md: формат TODO" "- [>]" "AGENTS.md"
+contains "AGENTS.md: TODO.md источник правды" "remains the source of truth" "AGENTS.md"
 contains "AGENTS.md: секреты" "secrets" "AGENTS.md"
 contains "AGENTS.md: ветки" "feat/<slug>" "AGENTS.md"
 
