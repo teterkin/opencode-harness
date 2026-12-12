@@ -48,7 +48,7 @@ Secrets Detection) и анализ состава ПО (SCA) — не ответ
 | `AGENTS.md` | Инструкции, которые попадают в контекст каждой сессии | Правила, которые не зависят от того, какую команду ты вызвал |
 | Скиллы (`skill/*/SKILL.md`) | Процедуры, подгружаемые по смыслу запроса | Длинные инструкции не висят в контексте всегда, а читаются, когда понадобились |
 | Агенты (`agent/*.md`) | Роли с отдельными правами и промптами | Разные задачи требуют разных прав доступа |
-| Команды (`command/*.md`) | Короткие точки входа: `/prd`, `/tdd`, `/review`, `/release` | Не надо каждый раз объяснять процесс, достаточно одного слова |
+| Команды (`commands/*.md`) | Короткие точки входа: `/prd`, `/tdd`, `/review`, `/release` | Не надо каждый раз объяснять процесс, достаточно одного слова |
 | Permissions | Машинные правила доступа к инструментам | Единственная часть, которая действительно блокирует действие |
 | Проектный `AGENTS.md` | Специфика репозитория | Команды сборки и тестов, структура, доменные инварианты — то, что невозможно угадать |
 
@@ -61,10 +61,10 @@ AGENTS.md          правила всегда в контексте
       ├── agent/plan          роль без прав: только PRD, edit запрещён
       └── agent/reviewer      роль только на чтение: смотрит diff
                   │
-                  ├── command/prd     → plan
-                  ├── command/tdd     → implementer
-                  ├── command/review  → implementer → reviewer
-                  └── command/release → implementer
+                  ├── commands/prd    → plan
+                  ├── commands/tdd    → implementer
+                  ├── commands/review → implementer → reviewer
+                  └── commands/release → implementer
 
 skill/tdd-workflow    процедура цикла, читается перед реализацией
 skill/prd-authoring   шаблон PRD, читается перед планированием
@@ -431,11 +431,15 @@ opencode debug config           # валидный JSON: источники ко
 | `agents/implementer.md` | `~/.config/opencode/agent/implementer.md` | Агент по умолчанию (`default_agent`). Планирует, пишет тест, наблюдает red, делает минимум до green, проверяет |
 | `agents/plan.md` | `~/.config/opencode/agent/plan.md` | Переопределяет встроенный `plan`. Только PRD или план, `edit: deny` |
 | `agents/reviewer.md` | `~/.config/opencode/agent/reviewer.md` | Субагент-ревьюер: `opencode/deepseek-v4-pro#high`, `steps: 20`, `edit: deny`, читает только `git diff/log/status` |
-| `commands/prd.md` | `~/.config/opencode/command/prd.md` | `/prd <фича>` |
-| `commands/tdd.md` | `~/.config/opencode/command/tdd.md` | `/tdd <задача>` |
-| `commands/review.md` | `~/.config/opencode/command/review.md` | `/review` |
-| `commands/release.md` | `~/.config/opencode/command/release.md` | `/release` |
+| `commands/prd.md` | `~/.config/opencode/commands/prd.md` | `/prd <фича>` |
+| `commands/tdd.md` | `~/.config/opencode/commands/tdd.md` | `/tdd <задача>` |
+| `commands/review.md` | `~/.config/opencode/commands/review.md` | `/review` |
+| `commands/release.md` | `~/.config/opencode/commands/release.md` | `/release` |
 | `opencode.json` | `~/.config/opencode/opencode.json` | `default_agent`, базовые permissions, `external_directory: ask`. Накладывается поверх существующего конфига |
+
+В markdown-команде шаблон промпта — это тело файла. Поле `template:` во
+frontmatter opencode V2 не читает: текст должен лежать после закрывающего
+`---`.
 
 ### Права: `permissions`-ruleset
 
@@ -457,7 +461,7 @@ opencode 2.x принимает `permissions` — упорядоченный с�
 | --- | --- |
 | `AGENTS.md` | Специфика проекта: стек, структура, реальные команды `test` / `lint` / `typecheck`, конвенции, доменные инварианты |
 | `.opencode/agent/*.md` | Переопределения агентов под конкретный проект |
-| `.opencode/command/*.md` | Проектные команды |
+| `.opencode/commands/*.md` | Проектные команды |
 | `.opencode/skill/*/SKILL.md` | Проектные скиллы |
 
 Проектные определения перекрывают глобальные (deep merge, проект побеждает).

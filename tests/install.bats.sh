@@ -40,6 +40,59 @@ check_eq() {
     fi
 }
 
+check_nonempty() {
+    local label="$1" actual="$2"
+    if [[ -n "$actual" ]]; then
+        printf '  ok   %s\n' "$label"
+        PASS=$((PASS + 1))
+    else
+        printf '  FAIL %s\n       тело пустое\n' "$label"
+        FAIL=$((FAIL + 1))
+    fi
+}
+
+command_frontmatter() {
+    python3 - "$1" <<'PY'
+import sys
+
+text = open(sys.argv[1], encoding="utf-8").read()
+if text.startswith("---\n"):
+    end = text.find("\n---", 4)
+    if end != -1:
+        text = text[:end]
+print(text)
+PY
+}
+
+command_frontmatter_closed() {
+    python3 - "$1" <<'PY'
+import sys
+
+text = open(sys.argv[1], encoding="utf-8").read()
+if not text.startswith("---\n"):
+    print("absent")
+elif text.find("\n---", 4) == -1:
+    print("unclosed")
+else:
+    print("closed")
+PY
+}
+
+command_body() {
+    python3 - "$1" <<'PY'
+import sys
+
+text = open(sys.argv[1], encoding="utf-8").read()
+if text.startswith("---\n"):
+    end = text.find("\n---", 4)
+    if end == -1:
+        text = ""
+    else:
+        text = text[end + len("\n---"):]
+print(text.strip())
+PY
+}
+
 echo "== пустой конфиг =="
 mkdir -p "$FAKE_CONFIG"
 OUT="$(OPENCODE_CONFIG_DIR="$FAKE_CONFIG" "$REPO_DIR/install.sh" 2>&1)"
@@ -47,7 +100,7 @@ OUT="$(OPENCODE_CONFIG_DIR="$FAKE_CONFIG" "$REPO_DIR/install.sh" 2>&1)"
 check "правила на месте" "$FAKE_CONFIG/AGENTS.md" "$(find "$FAKE_CONFIG" -name AGENTS.md | head -1)"
 check "implementer установлен" "You implement changes" "$(cat "$FAKE_CONFIG/agent/implementer.md" 2>&1)"
 check "reviewer установлен" "strict reviewer" "$(cat "$FAKE_CONFIG/agent/reviewer.md" 2>&1)"
-check "команда prd" "Write a PRD for the following" "$(cat "$FAKE_CONFIG/command/prd.md" 2>&1)"
+check "команда prd" "Write a PRD for the following" "$(cat "$FAKE_CONFIG/commands/prd.md" 2>&1)"
 check "скилл tdd-workflow" "TDD workflow" "$(cat "$FAKE_CONFIG/skill/tdd-workflow/SKILL.md" 2>&1)"
 check "скилл tdd: исходное состояние" "Precondition" "$(cat "$FAKE_CONFIG/skill/tdd-workflow/SKILL.md" 2>&1)"
 check "скилл tdd: чувствительность" "Sensitivity check" "$(cat "$FAKE_CONFIG/skill/tdd-workflow/SKILL.md" 2>&1)"
@@ -58,7 +111,27 @@ check "скилл prd: источники и допущения" "Sources and as
 check "скилл prd: docs/prd" "docs/prd/" "$(cat "$FAKE_CONFIG/skill/prd-authoring/SKILL.md" 2>&1)"
 check "скилл project-kit" "Documentation baseline" \
     "$(cat "$FAKE_CONFIG/skill/project-kit/SKILL.md" 2>&1)"
-check "команда release" "VERSION" "$(cat "$FAKE_CONFIG/command/release.md" 2>&1)"
+check "команда release" "VERSION" "$(cat "$FAKE_CONFIG/commands/release.md" 2>&1)"
+
+echo
+echo "== команды: шаблон в теле =="
+for cmd in prd tdd review release; do
+    FILE="$FAKE_CONFIG/commands/$cmd.md"
+    check_eq "команда $cmd: frontmatter закрыт" "closed" \
+        "$(command_frontmatter_closed "$FILE")"
+    check_absent "команда $cmd: template не во frontmatter" "template:" \
+        "$(command_frontmatter "$FILE")"
+    check_nonempty "команда $cmd: тело не пустое" "$(command_body "$FILE")"
+done
+check "prd: промпт в теле" "Write a PRD for the following" \
+    "$(command_body "$FAKE_CONFIG/commands/prd.md")"
+check "tdd: промпт в теле" "strict TDD" \
+    "$(command_body "$FAKE_CONFIG/commands/tdd.md")"
+check "review: промпт в теле" "Review my current changes" \
+    "$(command_body "$FAKE_CONFIG/commands/review.md")"
+check "release: промпт в теле" "Release the next SemVer version" \
+    "$(command_body "$FAKE_CONFIG/commands/release.md")"
+
 check "правило: проверка git на старте задачи" "git rev-parse --show-toplevel" \
     "$(cat "$FAKE_CONFIG/AGENTS.md")"
 check "правило: авто git init" "run \`git init\` here" \
@@ -114,6 +187,41 @@ check_absent "в подсказках нет opencode debug skill" "debug skill"
 check_absent "в подсказках нет opencode debug agent" "debug agent" "$OUT"
 check_absent "в подсказках нет совета перезапуска" "запусти заново" "$OUT"
 check "в подсказках есть /reload" "/reload" "$OUT"
+
+echo
+echo "== миграция command -> commands =="
+MIGRATE="$FAKE_CONFIG/migrate"
+mkdir -p "$MIGRATE/command"
+for name in prd tdd review release; do
+    printf -- '---\ndescription: old\n---\n\nold prompt\n' > "$MIGRATE/command/$name.md"
+done
+printf -- '---\ndescription: custom\n---\n\ncustom prompt\n' > "$MIGRATE/command/my.md"
+cat > "$MIGRATE/harness-installed.txt" <<'EOF'
+AGENTS.md
+command/prd.md
+command/release.md
+command/review.md
+command/tdd.md
+EOF
+OPENCODE_CONFIG_DIR="$MIGRATE" "$REPO_DIR/install.sh" >/dev/null
+for name in prd tdd review release; do
+    check "миграция: commands/$name.md создан" "$name.md" \
+        "$(ls "$MIGRATE/commands" 2>&1)"
+    check_absent "миграция: command/$name.md удалён" "$name.md" \
+        "$(ls "$MIGRATE/command" 2>&1)"
+done
+check "миграция: пользовательская команда сохранена" "custom prompt" \
+    "$(cat "$MIGRATE/command/my.md" 2>&1)"
+check "миграция: манифест ведёт в commands/" "commands/prd.md" \
+    "$(cat "$MIGRATE/harness-installed.txt" 2>&1)"
+check_absent "миграция: в манифесте нет command/prd.md" "command/prd.md" \
+    "$(cat "$MIGRATE/harness-installed.txt" 2>&1)"
+
+OPENCODE_CONFIG_DIR="$MIGRATE" "$REPO_DIR/uninstall.sh" >/dev/null
+check "миграция: пользовательская команда пережила снос" "custom prompt" \
+    "$(cat "$MIGRATE/command/my.md" 2>&1)"
+check_absent "миграция: commands/ очищен" "prd.md" \
+    "$(ls "$MIGRATE/commands" 2>&1)"
 
 echo
 echo "== шаблон конфига =="
@@ -224,6 +332,7 @@ check_eq "dry-run: каталог не тронут" "" "$(ls -A "$T13/empty")"
 check "dry-run: план правил" "создать AGENTS.md" "$OUT"
 check "dry-run: план конфига" "создать opencode.json" "$OUT"
 check "dry-run: план агента" "создать agent/implementer.md" "$OUT"
+check "dry-run: план команды" "создать commands/prd.md" "$OUT"
 
 mkdir -p "$T13/full"
 cat > "$T13/full/opencode.json" <<'JSON'
@@ -279,6 +388,8 @@ echo "мои заметки" > "$T4/mynotes.md"
 OPENCODE_CONFIG_DIR="$T4" "$REPO_DIR/install.sh" >/dev/null
 check "перед сносом правила есть" "$T4/AGENTS.md" "$(find "$T4" -maxdepth 1 -name AGENTS.md)"
 check "перед сносом провайдер цел" "sk-SECRET-KEEP-ME" "$(cat "$T4/opencode.json")"
+check "перед сносом команда есть" "Write a PRD for the following" \
+    "$(cat "$T4/commands/prd.md" 2>&1)"
 printf '\nмое правило\n' >> "$T4/AGENTS.md"
 
 OPENCODE_CONFIG_DIR="$T4" "$REPO_DIR/uninstall.sh" >/dev/null
@@ -288,6 +399,7 @@ check_absent "правила харнесса убраны" "TDD is mandatory" "
 check_absent "маркеры харнесса убраны" "harness:begin" "$(cat "$T4/AGENTS.md" 2>&1)"
 check_absent "implementer убран" "implementer.md" "$(find "$T4/agent" -name 'implementer.md' 2>&1)"
 check_absent "скилл убран" "tdd-workflow" "$(find "$T4/skill" -maxdepth 1 -name 'tdd-workflow' 2>&1)"
+check_absent "команда убрана" "prd.md" "$(ls "$T4/commands" 2>&1)"
 check "чужой файл не тронут" "мои заметки" "$(cat "$T4/mynotes.md" 2>&1)"
 check "секрет провайдера пережил снос" "sk-SECRET-KEEP-ME" "$(cat "$T4/opencode.json")"
 check_absent "default_agent убран" "implementer" "$(cat "$T4/opencode.json")"
@@ -308,10 +420,13 @@ printf -- '---\nname: extra-skill\ndescription: probe\n---\n\nprobe\n' \
 OPENCODE_CONFIG_DIR="$T8/cfg" "$T8/repo/install.sh" >/dev/null
 check "манифест создан" "harness-installed.txt" "$(ls "$T8/cfg" 2>&1)"
 check "новый скилл в манифесте" "skill/extra-skill" "$(cat "$T8/cfg/harness-installed.txt" 2>&1)"
+check "команда в манифесте ведёт в commands/" "commands/prd.md" \
+    "$(cat "$T8/cfg/harness-installed.txt" 2>&1)"
 
 OPENCODE_CONFIG_DIR="$T8/cfg" "$T8/repo/uninstall.sh" >/dev/null
 check_absent "новый скилл снесён" "extra-skill" "$(ls "$T8/cfg/skill" 2>&1)"
 check_absent "агент снесён" "implementer.md" "$(ls "$T8/cfg/agent" 2>&1)"
+check_absent "команда снесена" "prd.md" "$(ls "$T8/cfg/commands" 2>&1)"
 check_absent "AGENTS.md удалён, если в нём только харнесс" "AGENTS.md" "$(ls -A "$T8/cfg" 2>&1)"
 check_absent "манифест удалён" "harness-installed" "$(ls -A "$T8/cfg" 2>&1)"
 
@@ -320,10 +435,16 @@ echo "== снос установки 1.0, когда манифеста нет =
 T9="$(mktemp -d /tmp/harness-test9-XXXX)"
 trap 'rm -rf "$FAKE_CONFIG" "$T2" "$T4" "$T8" "$T9"' EXIT
 OPENCODE_CONFIG_DIR="$T9/cfg" "$REPO_DIR/install.sh" >/dev/null
+mkdir -p "$T9/cfg/command"
+printf 'legacy\n' > "$T9/cfg/command/prd.md"
 rm -f "$T9/cfg/harness-installed.txt"
 OPENCODE_CONFIG_DIR="$T9/cfg" "$REPO_DIR/uninstall.sh" >/dev/null
 check_absent "агент снесён по старому списку" "implementer.md" "$(ls "$T9/cfg/agent" 2>&1)"
 check_absent "скилл снесён по старому списку" "tdd-workflow" "$(ls "$T9/cfg/skill" 2>&1)"
+check_absent "legacy command/ снесён по старому списку" "prd.md" \
+    "$(ls "$T9/cfg/command" 2>&1)"
+check_absent "команды снесены по старому списку" "prd.md" \
+    "$(ls "$T9/cfg/commands" 2>&1)"
 
 echo
 echo "== битый вход =="

@@ -88,13 +88,20 @@ else
     for name in implementer plan reviewer; do
         remove_path "agent/$name.md"
     done
-    for name in prd tdd review; do
+    for name in prd tdd review release; do
         remove_path "command/$name.md"
+        remove_path "commands/$name.md"
     done
     for name in prd-authoring tdd-workflow; do
         remove_path "skill/$name"
     done
 fi
+
+for dir in command commands; do
+    if [[ -d "$CONFIG_DIR/$dir" ]]; then
+        rmdir "$CONFIG_DIR/$dir" 2>/dev/null || true
+    fi
+done
 
 python3 - "$CONFIG_DIR/opencode.json" <<'PY' 2>/dev/null || true
 import json

@@ -80,7 +80,7 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
     SNAPSHOT="$STAGE/before"
     PLANNED="$STAGE/after"
     mkdir -p "$SNAPSHOT" "$PLANNED"
-    for name in AGENTS.md opencode.json agent command skill; do
+    for name in AGENTS.md opencode.json agent command commands skill; do
         if [[ -e "$CONFIG_DIR/$name" ]]; then
             cp -R "$CONFIG_DIR/$name" "$SNAPSHOT/$name"
         fi
@@ -169,14 +169,18 @@ for name in AGENTS.md opencode.json; do
         cp "$CONFIG_DIR/$name" "$BACKUP_DIR/$name"
     fi
 done
-for dir in agent command skill; do
+for dir in agent command commands skill; do
     if [[ -d "$CONFIG_DIR/$dir" ]]; then
         cp -R "$CONFIG_DIR/$dir" "$BACKUP_DIR/$dir"
     fi
 done
 
-mkdir -p "$CONFIG_DIR/agent" "$CONFIG_DIR/command" "$CONFIG_DIR/skill"
+mkdir -p "$CONFIG_DIR/agent" "$CONFIG_DIR/commands" "$CONFIG_DIR/skill"
 MANIFEST="$CONFIG_DIR/harness-installed.txt"
+OLD_COMMANDS=""
+if [[ -f "$MANIFEST" ]]; then
+    OLD_COMMANDS="$(grep '^command/' "$MANIFEST" || true)"
+fi
 : > "$MANIFEST"
 record() { printf '%s\n' "$1" >> "$MANIFEST"; }
 
@@ -229,9 +233,18 @@ for file in "$REPO_DIR"/agents/*.md; do
 done
 for file in "$REPO_DIR"/commands/*.md; do
     name="$(basename "$file")"
-    cp "$file" "$CONFIG_DIR/command/$name"
-    record "command/$name"
+    cp "$file" "$CONFIG_DIR/commands/$name"
+    record "commands/$name"
+    rm -f "$CONFIG_DIR/command/$name"
 done
+if [[ -n "$OLD_COMMANDS" ]]; then
+    while IFS= read -r rel; do
+        if [[ -n "$rel" ]]; then
+            rm -f "$CONFIG_DIR/$rel"
+        fi
+    done <<< "$OLD_COMMANDS"
+fi
+rmdir "$CONFIG_DIR/command" 2>/dev/null || true
 for skill_dir in "$REPO_DIR"/skills/*/; do
     name="$(basename "$skill_dir")"
     rm -rf "${CONFIG_DIR:?}/skill/$name"
