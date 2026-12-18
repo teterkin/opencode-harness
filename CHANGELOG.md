@@ -10,7 +10,8 @@
 ### Added
 
 - Агент `open-harness-plan` с отдельным id: не конфликтует со встроенным
-  `plan` и плагином `opencode.plan` из opencode 2.6.4. `/prd` использует его.
+  `plan` и плагином `opencode.plan` из opencode 2.6.4. `/prd` использует
+  `open-harness-plan`.
 - Правило 13 `AGENTS.md` и промпт `open-harness-plan`: временные, черновые и
   плановые файлы — в `temp/` в корне проекта, не в `/tmp` и не вне проекта;
   `temp/` сразу добавляется в `.gitignore`, даже если git ещё не инициализирован.
