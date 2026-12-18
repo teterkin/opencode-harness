@@ -5,17 +5,22 @@
 
 ## [Unreleased]
 
+## [3.0.0] — 2026-12-19
+
 ### Added
 
 - Агент `open-harness-plan` с отдельным id: не конфликтует со встроенным
-  `plan` и плагином `opencode.plan` из opencode 2.6.4. `/prd` использует его;
-  `install.sh` при обновлении удаляет прежний harness-файл `agent/plan.md`.
+  `plan` и плагином `opencode.plan` из opencode 2.6.4. `/prd` использует его.
 - Правило 13 `AGENTS.md` и промпт `open-harness-plan`: временные, черновые и
   плановые файлы — в `temp/` в корне проекта, не в `/tmp` и не вне проекта;
   `temp/` сразу добавляется в `.gitignore`, даже если git ещё не инициализирован.
 
 ### Changed
 
+- **Несовместимо:** harness-планировщик переименован из `plan` в
+  `open-harness-plan`; `agents/plan.md` больше не переопределяет встроенный
+  `plan`. `install.sh` при обновлении удаляет прежний harness-файл
+  `agent/plan.md`.
 - `open-harness-plan` может править только `temp/**` и `.gitignore`; остальные
   файлы проекта для него запрещены.
 - Харнесс проверен на opencode 2.6.4: `opencode.version` обновлён
