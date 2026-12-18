@@ -83,7 +83,7 @@ permission_rule() {
 
 echo
 echo "== agents =="
-for agent in implementer plan reviewer; do
+for agent in implementer open-harness-plan reviewer; do
     if has_item "$AGENTS" "$agent"; then
         ok "агент $agent определён"
     else
@@ -91,6 +91,7 @@ for agent in implementer plan reviewer; do
     fi
 done
 check_eq "implementer: primary" "primary" "$(agent_mode implementer)"
+check_eq "open-harness-plan: primary" "primary" "$(agent_mode open-harness-plan)"
 check_eq "reviewer: subagent" "subagent" "$(agent_mode reviewer)"
 check_eq "reviewer: отдельная модель" "opencode/deepseek-v4-pro#high" \
     "$(agent_field reviewer model)"
@@ -98,7 +99,12 @@ check_eq "reviewer: потолок шагов" "20" "$(agent_field reviewer step
 
 echo
 echo "== permissions =="
-check "plan: edit запрещён" "deny" "$(permission_rule plan edit 'src/main.py')"
+check "open-harness-plan: edit запрещён" "deny" \
+    "$(permission_rule open-harness-plan edit 'src/main.py')"
+check "open-harness-plan: temp разрешён" "allow" \
+    "$(permission_rule open-harness-plan edit 'temp/note.md')"
+check "open-harness-plan: .gitignore разрешён" "allow" \
+    "$(permission_rule open-harness-plan edit '.gitignore')"
 check "reviewer: edit запрещён" "deny" "$(permission_rule reviewer edit 'src/main.py')"
 check "implementer: edit разрешён" "allow" "$(permission_rule implementer edit 'src/main.py')"
 for gitcmd in 'git reset --hard' 'git checkout main' 'git rebase main' 'git merge main'; do

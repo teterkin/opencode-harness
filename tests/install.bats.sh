@@ -99,6 +99,18 @@ OUT="$(OPENCODE_CONFIG_DIR="$FAKE_CONFIG" "$REPO_DIR/install.sh" 2>&1)"
 
 check "правила на месте" "$FAKE_CONFIG/AGENTS.md" "$(find "$FAKE_CONFIG" -name AGENTS.md | head -1)"
 check "implementer установлен" "You implement changes" "$(cat "$FAKE_CONFIG/agent/implementer.md" 2>&1)"
+check "open-harness-plan установлен" "You plan; you do not implement" \
+    "$(cat "$FAKE_CONFIG/agent/open-harness-plan.md" 2>&1)"
+check_absent "старый agent/plan.md не установлен" "plan.md" \
+    "$(find "$FAKE_CONFIG/agent" -name 'plan.md' 2>&1)"
+check "open-harness-plan: temp в проекте" '`temp/` at the project root' \
+    "$(cat "$FAKE_CONFIG/agent/open-harness-plan.md" 2>&1)"
+check "open-harness-plan: .gitignore без git" "even when the project has no git" \
+    "$(cat "$FAKE_CONFIG/agent/open-harness-plan.md" 2>&1)"
+check "open-harness-plan: можно править temp" 'resource: "temp/**"' \
+    "$(cat "$FAKE_CONFIG/agent/open-harness-plan.md" 2>&1)"
+check "open-harness-plan: можно править .gitignore" 'resource: ".gitignore"' \
+    "$(cat "$FAKE_CONFIG/agent/open-harness-plan.md" 2>&1)"
 check "reviewer установлен" "strict reviewer" "$(cat "$FAKE_CONFIG/agent/reviewer.md" 2>&1)"
 check "команда prd" "Write a PRD for the following" "$(cat "$FAKE_CONFIG/commands/prd.md" 2>&1)"
 check "скилл tdd-workflow" "TDD workflow" "$(cat "$FAKE_CONFIG/skill/tdd-workflow/SKILL.md" 2>&1)"
@@ -125,6 +137,8 @@ for cmd in prd tdd review release; do
 done
 check "prd: промпт в теле" "Write a PRD for the following" \
     "$(command_body "$FAKE_CONFIG/commands/prd.md")"
+check "prd: агент open-harness-plan" "agent: open-harness-plan" \
+    "$(command_frontmatter "$FAKE_CONFIG/commands/prd.md")"
 check "tdd: промпт в теле" "strict TDD" \
     "$(command_body "$FAKE_CONFIG/commands/tdd.md")"
 check "review: промпт в теле" "Review my current changes" \
@@ -158,6 +172,14 @@ check "правило: MCP не через policies" "mcp.use" \
 check_absent "правила: нет личного сервера" "blender" "$(cat "$FAKE_CONFIG/AGENTS.md")"
 check_absent "правила: нет личных путей" "WORKSPACE/BLENDER" "$(cat "$FAKE_CONFIG/AGENTS.md")"
 check "правило: граница рабочего каталога" "Stay inside the session's working directory" \
+    "$(cat "$FAKE_CONFIG/AGENTS.md")"
+check "правило: temp в корне проекта" '`temp/` at the project root' \
+    "$(cat "$FAKE_CONFIG/AGENTS.md")"
+check "правило: не системный temp" '`/tmp`, `$TMPDIR`' \
+    "$(cat "$FAKE_CONFIG/AGENTS.md")"
+check "правило: temp сразу в .gitignore" 'add `temp/` to `.gitignore` immediately' \
+    "$(cat "$FAKE_CONFIG/AGENTS.md")"
+check "правило: .gitignore даже без git" "even when the project is not a git" \
     "$(cat "$FAKE_CONFIG/AGENTS.md")"
 check "правило: корень репозитория" "--show-toplevel" "$(cat "$FAKE_CONFIG/AGENTS.md")"
 check "правило: домашний каталог — не проект" "home directory" "$(cat "$FAKE_CONFIG/AGENTS.md")"
@@ -222,6 +244,26 @@ check "миграция: пользовательская команда пер�
     "$(cat "$MIGRATE/command/my.md" 2>&1)"
 check_absent "миграция: commands/ очищен" "prd.md" \
     "$(ls "$MIGRATE/commands" 2>&1)"
+
+echo
+echo "== миграция plan -> open-harness-plan =="
+MIGRATE_PLAN="$FAKE_CONFIG/migrate-plan"
+mkdir -p "$MIGRATE_PLAN/agent"
+printf -- '---\ndescription: old override\n---\n\nold plan\n' > "$MIGRATE_PLAN/agent/plan.md"
+printf -- '---\ndescription: custom\n---\n\ncustom agent\n' > "$MIGRATE_PLAN/agent/my.md"
+cat > "$MIGRATE_PLAN/harness-installed.txt" <<'EOF'
+AGENTS.md
+agent/plan.md
+agent/implementer.md
+agent/reviewer.md
+EOF
+OPENCODE_CONFIG_DIR="$MIGRATE_PLAN" "$REPO_DIR/install.sh" >/dev/null
+check "миграция plan: open-harness-plan установлен" "You plan; you do not implement" \
+    "$(cat "$MIGRATE_PLAN/agent/open-harness-plan.md" 2>&1)"
+check_absent "миграция plan: старый agent/plan.md удалён" "plan.md" \
+    "$(find "$MIGRATE_PLAN/agent" -name 'plan.md' 2>&1)"
+check "миграция plan: пользовательский агент сохранён" "custom agent" \
+    "$(cat "$MIGRATE_PLAN/agent/my.md" 2>&1)"
 
 echo
 echo "== шаблон конфига =="
@@ -440,6 +482,8 @@ printf 'legacy\n' > "$T9/cfg/command/prd.md"
 rm -f "$T9/cfg/harness-installed.txt"
 OPENCODE_CONFIG_DIR="$T9/cfg" "$REPO_DIR/uninstall.sh" >/dev/null
 check_absent "агент снесён по старому списку" "implementer.md" "$(ls "$T9/cfg/agent" 2>&1)"
+check_absent "open-harness-plan снесён по старому списку" "open-harness-plan.md" \
+    "$(ls "$T9/cfg/agent" 2>&1)"
 check_absent "скилл снесён по старому списку" "tdd-workflow" "$(ls "$T9/cfg/skill" 2>&1)"
 check_absent "legacy command/ снесён по старому списку" "prd.md" \
     "$(ls "$T9/cfg/command" 2>&1)"

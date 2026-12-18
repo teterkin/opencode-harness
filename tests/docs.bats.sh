@@ -123,7 +123,8 @@ contains "README: /reload вместо перезапуска" "/reload" "README
 contains "README: раздел TODO.md" "### План: TODO.md и todowrite" "README.md"
 contains "README: experimental.todo" "experimental.todo" "README.md"
 contains "implementer: TODO.md" 'keep the checklist in `TODO.md`' "agents/implementer.md"
-contains "plan: чеклист в ответе" "return the checklist in your response" "agents/plan.md"
+contains "plan: чеклист в ответе" "return the checklist in your response" \
+    "agents/open-harness-plan.md"
 contains "project-kit: формат TODO" "- [>]" "skills/project-kit/SKILL.md"
 
 if grep -q 'запусти заново' "$REPO_DIR/README.md"; then
@@ -149,6 +150,10 @@ contains "AGENTS.md: формат TODO" "- [>]" "AGENTS.md"
 contains "AGENTS.md: TODO.md источник правды" "remains the source of truth" "AGENTS.md"
 contains "AGENTS.md: секреты" "secrets" "AGENTS.md"
 contains "AGENTS.md: ветки" "feat/<slug>" "AGENTS.md"
+contains "AGENTS.md: temp в проекте" '`temp/` at the project root' "AGENTS.md"
+contains "README: open-harness-plan" "open-harness-plan" "README.md"
+contains "README: temp в проекте" '`temp/` в корне проекта' "README.md"
+contains "workflow: temp в проекте" "temp/" "docs/workflow.md"
 
 echo
 echo "== AGENTS.md: вендоренный код и проверки безопасности =="

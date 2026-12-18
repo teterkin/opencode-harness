@@ -27,9 +27,12 @@
 - **Граница проекта.** Всё вне рабочего каталога сессии — чтение и запись —
   требует подтверждения (`external_directory: ask`). Уйти в соседний
   репозиторий или родительский каталог агент не может без твоего согласия.
-- **Разделение ролей.** Планировщик физически не может редактировать файлы:
-  `edit: deny` у агента `plan`. Ревьюер не может ничего изменить вовсе и ходит
-  в отдельную модель.
+  Временные, черновые и плановые файлы живут в `temp/` в корне проекта —
+  не в `/tmp` и не вне проекта; `temp/` сразу добавляется в `.gitignore`,
+  даже если git ещё не инициализирован.
+- **Разделение ролей.** Планировщик не может редактировать файлы проекта:
+  `edit: deny` у агента `open-harness-plan` (кроме `temp/**` и `.gitignore`).
+  Ревьюер не может ничего изменить вовсе и ходит в отдельную модель.
 
 Чего харнесс **не** делает: он не заменяет тесты. Правило «сначала падающий
 тест» живёт в тексте инструкций, и это всё ещё слово, а не проверка. Если
@@ -58,10 +61,10 @@ Secrets Detection) и анализ состава ПО (SCA) — не ответ
 AGENTS.md          правила всегда в контексте
       │
       ├── agent/implementer   роль с правами: пишет код, историю не переписывает
-      ├── agent/plan          роль без прав: только PRD, edit запрещён
+      ├── agent/open-harness-plan  только PRD; edit запрещён, кроме temp/ и .gitignore
       └── agent/reviewer      роль только на чтение: смотрит diff
                   │
-                  ├── commands/prd    → plan
+                  ├── commands/prd    → open-harness-plan
                   ├── commands/tdd    → implementer
                   ├── commands/review → implementer → reviewer
                   └── commands/release → implementer
@@ -171,7 +174,8 @@ git clone <репозиторий> && cd opencode-harness
 
 Проверено на двух машинах: macOS 15.7.9, arm64, `opencode` 2.4.0, `python3`
 3.12 — версия 2.8.0; macOS 26.7.3, arm64, `opencode` 2.5.1, `python3` 3.15.3 —
-версия 2.10.0. Системный `bash` в обоих случаях 3.2.57.
+версия 2.10.0. Рабочее дерево после 2.10.0 проверено на macOS 26.7.3, arm64,
+`opencode` 2.6.4, `python3` 3.15.3. Системный `bash` во всех случаях 3.2.57.
 
 Не проверено:
 
@@ -354,8 +358,11 @@ README и только на зелёных проверках ставит ан�
 
 ### Переключение агента вручную
 
-В TUI: `Tab` переключает агенты, либо укажи явно — «переключись на plan»,
-«используй implementer». `plan` не может редактировать файлы, это by design.
+В TUI: `Tab` переключает агенты, либо укажи явно — «переключись на
+open-harness-plan», «используй implementer». `open-harness-plan` не может
+редактировать файлы проекта, кроме `temp/` и `.gitignore`, это by design.
+Встроенный `plan` харнесс не переопределяет: отдельный id не конфликтует с
+плагином `opencode.plan` из opencode 2.6.4.
 
 ### Правила, которые нельзя нарушить
 
@@ -440,7 +447,7 @@ opencode debug config           # валидный JSON: источники ко
 | `skills/prd-authoring/SKILL.md` | `~/.config/opencode/skill/prd-authoring/` | Шаблон PRD, источники и допущения, сохранение в `docs/prd/<slug>.md` |
 | `skills/project-kit/SKILL.md` | `~/.config/opencode/skill/project-kit/` | Docs-baseline, каркас проектного `AGENTS.md`, ветки и версии |
 | `agents/implementer.md` | `~/.config/opencode/agent/implementer.md` | Агент по умолчанию (`default_agent`). Планирует, пишет тест, наблюдает red, делает минимум до green, проверяет |
-| `agents/plan.md` | `~/.config/opencode/agent/plan.md` | Переопределяет встроенный `plan`. Только PRD или план, `edit: deny` |
+| `agents/open-harness-plan.md` | `~/.config/opencode/agent/open-harness-plan.md` | Отдельный id, не конфликтует со встроенным `plan`. Только PRD или план, `edit` запрещён кроме `temp/**` и `.gitignore` |
 | `agents/reviewer.md` | `~/.config/opencode/agent/reviewer.md` | Субагент-ревьюер: `opencode/deepseek-v4-pro#high`, `steps: 20`, `edit: deny`, читает только `git diff/log/status` |
 | `commands/prd.md` | `~/.config/opencode/commands/prd.md` | `/prd <фича>` |
 | `commands/tdd.md` | `~/.config/opencode/commands/tdd.md` | `/tdd <задача>` |
@@ -461,7 +468,8 @@ opencode 2.x принимает `permissions` — упорядоченный с�
 
 У `implementer` разрешены `edit` и `shell`, но `git reset*`, `git checkout*`,
 `git rebase*` и `git merge*` запрещены, а `git commit*`, `git push*` и
-`git tag*` требуют подтверждения. У `plan` и `reviewer` запрещён `edit`.
+`git tag*` требуют подтверждения. У `open-harness-plan` разрешён `edit` только
+для `temp/**` и `.gitignore`, остальное запрещено; у `reviewer` запрещён `edit`.
 Действие `external_directory` в `ask` означает, что любой путь вне рабочего
 каталога сессии — и чтение, и запись — спрашивает разрешения. Это единственная
 часть харнесса, которая блокирует действие по-настоящему.
@@ -485,7 +493,7 @@ AGENTS.md                правила
 opencode.json            permissions и дефолты установки
 opencode.version         пин протестированной и минимальной версии
 VERSION                  версия харнесса
-agents/                  implementer, plan, reviewer
+agents/                  implementer, open-harness-plan, reviewer
 commands/                prd, tdd, review, release
 skills/                  tdd-workflow, prd-authoring, project-kit
 templates/               скелеты проектного AGENTS.md и PRD
@@ -515,7 +523,7 @@ tests/run.sh             все проверки
 | 1.0.0 | 1.18.34 | зафиксирована, не поддерживается |
 
 Поддержка opencode 1.x не ведётся. Минимум — 2.3.0; текущая проверенная
-версия — 2.5.1, и `tests/doctor.sh` не даст забыть об этом. Если версия ниже
+версия — 2.6.4, и `tests/doctor.sh` не даст забыть об этом. Если версия ниже
 минимума, doctor выходит с кодом `1`; если версия отличается от пина, но не
 ниже — с кодом `2`
 и запускает самотесты. Зелёный `tests/install.bats.sh` этого не показывает: он
@@ -524,8 +532,9 @@ tests/run.sh             все проверки
 ### Известные ограничения
 
 - Правила в `AGENTS.md` — инструкции для модели, а не enforcement. Permissions
-  (`edit: deny` у `plan` и `reviewer`, `git reset*`, `git checkout*`,
-  `git rebase*` и `git merge*` у `implementer`) реально блокируют действия;
+  (`edit: deny` у `open-harness-plan` с исключениями и у `reviewer`,
+  `git reset*`, `git checkout*`, `git rebase*` и `git merge*` у `implementer`)
+  реально блокируют действия;
   формулировки в тексте — нет. `git commit` и `git push` у `implementer`
   разрешены и держатся только на тексте.
 - `default_agent: implementer` действует глобально. Скрипты и хуки, которые

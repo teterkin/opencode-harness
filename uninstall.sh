@@ -85,7 +85,7 @@ if [[ -f "$MANIFEST" ]]; then
 else
     # 1.0.0 ставился без манифеста: убираем известный набор файлов.
     remove_agents_or_path
-    for name in implementer plan reviewer; do
+    for name in implementer open-harness-plan plan reviewer; do
         remove_path "agent/$name.md"
     done
     for name in prd tdd review release; do

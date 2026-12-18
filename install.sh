@@ -216,8 +216,10 @@ done
 mkdir -p "$CONFIG_DIR/agent" "$CONFIG_DIR/commands" "$CONFIG_DIR/skill"
 MANIFEST="$CONFIG_DIR/harness-installed.txt"
 OLD_COMMANDS=""
+OLD_AGENTS=""
 if [[ -f "$MANIFEST" ]]; then
     OLD_COMMANDS="$(grep '^command/' "$MANIFEST" || true)"
+    OLD_AGENTS="$(grep '^agent/' "$MANIFEST" || true)"
 fi
 : > "$MANIFEST"
 record() { printf '%s\n' "$1" >> "$MANIFEST"; }
@@ -269,6 +271,15 @@ for file in "$REPO_DIR"/agents/*.md; do
     cp "$file" "$CONFIG_DIR/agent/$name"
     record "agent/$name"
 done
+if [[ -n "$OLD_AGENTS" ]]; then
+    while IFS= read -r rel; do
+        [[ -n "$rel" ]] || continue
+        name="${rel#agent/}"
+        if [[ ! -f "$REPO_DIR/agents/$name" ]]; then
+            rm -f "$CONFIG_DIR/$rel"
+        fi
+    done <<< "$OLD_AGENTS"
+fi
 for file in "$REPO_DIR"/commands/*.md; do
     name="$(basename "$file")"
     cp "$file" "$CONFIG_DIR/commands/$name"

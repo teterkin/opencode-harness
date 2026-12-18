@@ -1,6 +1,6 @@
 ---
 description: Write a short PRD for the requested feature and wait for confirmation before any code.
-agent: plan
+agent: open-harness-plan
 ---
 
 Write a PRD for the following, then stop and wait for my confirmation. Do not

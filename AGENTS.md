@@ -211,6 +211,11 @@ in.
 - Everything outside the project — reads and writes — needs the user's approval.
   The harness encodes this as `external_directory: ask`; do not work around it
   by moving files with shell commands.
+- Scratch, temporary and plan files live in `temp/` at the project root, never
+  in `/tmp`, `$TMPDIR`, or any other directory outside the project.
+- Create `temp/` when it is needed and add `temp/` to `.gitignore` immediately.
+  If `.gitignore` is missing, create it — even when the project is not a git
+  repository yet.
 - If a task looks like it belongs to another project, say so and wait for an
   explicit instruction before touching anything there.
 <!-- harness:end -->
